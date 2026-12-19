@@ -21,6 +21,7 @@ HOLM Shortcuts puts a row (or a grid) of buttons in a view: "Real time", "Yearly
 - 🖼️ **Your picture, an icon or a HOLM FX ambience** for each button, or both: the animated ambience goes behind the icon or picture.
 - 📤 **Picture upload** from the editor, no need for the `www` folder.
 - 🔢 **Live values** under the button (production, temperature…), **active state** (glowing ring) and a **different picture** when the entity is active (garage open / closed…).
+- 🚦 **Rules**: a button's icon, colour, label and actions change with the state of one or more entities (alarm, gate, door and lock…). See [Rules](#rules).
 - 🔴 **Badges**: number of lights on, windows open, a sensor value.
 - 👆 **Actions**: open a view, more info, toggle an entity, run an action or a script, open an address; another action on long press.
 - 🧭 **Current view** highlighted, like a navigation bar.
@@ -37,6 +38,8 @@ HOLM Shortcuts puts a row (or a grid) of buttons in a view: "Real time", "Yearly
 - [What the bar shows](#what-the-bar-shows)
 - [Styles](#styles)
 - [The visual editor](#the-visual-editor)
+- [Rules](#rules)
+- [Separate colours](#separate-colours)
 - [Card options](#card-options)
 - [Button options](#button-options)
 - [YAML example](#yaml-example)
@@ -138,6 +141,65 @@ Button settings:
 
 ---
 
+## Rules
+
+Each button can have **rules** ([#1](https://github.com/kaaribou/holm-shortcuts/issues/1)): depending on an entity's state, they change its **icon**, **picture**, **colours**, **label**, **active state** (glowing ring) and its **tap and long-press actions**. Without rules, nothing changes.
+
+![Rules: the same bar depending on the alarm, door and lock](docs/images/regles.png)
+
+*The same bar in three situations. Alarm: disarmed (green), armed night (purple, label “Nuit”), triggered (red). Entrance: closed and locked (green), unlocked (light grey), lock jammed (red). On the right, a button with [separate colours](#separate-colours).*
+
+**How it works**
+
+- Rules are read **in order**: the **first** matching rule applies; if none matches, the button keeps its usual settings.
+- Each rule has **one condition** on an entity: the button's (by default) or another one.
+  - **State(s)**: one or more states, comma-separated (`armed_night`, `armed_away, triggered`);
+  - **Except these states**: every state except those;
+  - **Above / Below**: for a numeric value;
+  - **Attribute**: test an attribute instead of the state (`current_position`, `hvac_action`…).
+- `unavailable` and `unknown` are states like any other: a rule can grey the button out and **disable its actions** (“No action”) when the device doesn't respond or is moving.
+- **Several entities**: no need to combine conditions, the order of the rules is enough. Put the most important situation first. For a door with an opening sensor and a lock: 1. lock jammed → red; 2. door open → orange; 3. unlocked → grey; otherwise (closed and locked) → green.
+- Whatever a rule doesn't set stays as on the button. **Active button**: “As usual” (from *Active when…*), “Active” or “Inactive”.
+
+**In the editor**: open a button, **Rules** section → **Add a rule**. Each rule has two parts, **When…** (the condition) and **Then…** (what changes); arrows to reorder, copy, delete. Each rule's summary is shown in the list.
+
+![Editor: a button's rules](docs/images/editeur-regles.png)
+
+```yaml
+- name: Entrée
+  entity: lock.porte_entree
+  icon: mdi:door-closed-lock      # closed and locked (no rule)
+  color: green
+  rules:
+    - state: jammed                # 1. lock jammed
+      icon: mdi:lock-alert
+      color: red
+    - entity: binary_sensor.porte_entree
+      state: "on"                  # 2. door open
+      icon: mdi:door-open
+      color: orange
+    - state: unlocked              # 3. closed but unlocked
+      icon: mdi:door-closed
+      color: "#cfd8dc"
+      active: "off"
+    - state: [unavailable, unknown]
+      color: grey
+      hold_action: { action: none } # no long-press action while the state is unknown
+```
+
+## Separate colours
+
+By default, `color` colours the whole button: the icon, the circle behind it, the active ring and the active label. For more contrast (custom background, glass style), you can set them separately in a button's **Separate colours** section (and in rules):
+
+| Option | Effect |
+|---|---|
+| `icon_color` | Icon colour |
+| `circle_color` | Colour of the circle behind the icon |
+| `circle_opacity` | Circle opacity, in % (16 by default; a little stronger when the button is active) |
+| `ring_color` | Colour of the glowing ring when the button is active |
+
+Example (button on the right of the picture): white icon on an opaque cyan circle, yellow ring. An empty option uses `color`.
+
 ## Card options
 
 | Option | Values | Default | Description |
@@ -174,6 +236,7 @@ Button settings:
 | `fx_intensity` | Ambience intensity (0.2 to 2) |
 | `fx_only_active` | Animate the ambience only when the entity is active |
 | `color` | Button colour |
+| `icon_color` / `circle_color` / `circle_opacity` / `ring_color` | [Separate colours](#separate-colours) |
 | `url` | View or address opened on tap (shortcut for `tap_action`) |
 | `entity` | Entity: value, active state, details |
 | `show_state` | `false` to hide the value |
@@ -181,6 +244,7 @@ Button settings:
 | `above` / `below` | Active above / below a value |
 | `badge` | `{ entities: [...] }` (number of active entities), or `{ entity: sensor.x }` (value), with `color` |
 | `tap_action` / `hold_action` | Home Assistant actions: `navigate`, `more-info`, `toggle`, `perform-action`, `url`, `none` |
+| `rules` | [Rules](#rules): list of `{ entity, state, state_not, above, below, attribute, icon, image, color, icon_color, circle_color, ring_color, name, active, tap_action, hold_action }` |
 | `users` | (YAML) List of user names: the button only appears for them |
 
 ## YAML example

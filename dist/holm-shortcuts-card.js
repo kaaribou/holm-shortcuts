@@ -2,16 +2,44 @@
  * Fait partie de HOLM — Home Orchestration & Living Management. https://github.com/kaaribou/holm-shortcuts — licence MIT
  *   type: custom:holm-shortcuts-card
  *   layout: row | grid | scroll     size: s | m | l | xl     style: glass | card | transparent     button_style: plain | tile | pill
- *   items: [{ name, icon, image, fx, color, url, entity, tap_action, hold_action, badge: { entities | entity, color } }]
+ *   items: [{ name, icon, image, fx, color, icon_color, circle_color, circle_opacity, ring_color, url, entity, tap_action, hold_action, badge: { entities | entity, color }, rules: [...] }]
  */
 (() => {
-  const VERSION = "1.0.0";
+  const VERSION = "1.1.0";
 
   // ---- HOLM i18n : textes écrits en français, traduits à l'affichage (en, de, es, it, nl, pt, pl) ----
   // Langue : option `language` de la carte, sinon celle du profil Home Assistant ; anglais si la langue n'est pas traduite.
   const HOLM_LANGS = ["en", "de", "es", "it", "nl", "pt", "pl"];
   const LANG_NAMES = { fr: "Français", en: "English", de: "Deutsch", es: "Español", it: "Italiano", nl: "Nederlands", pt: "Português", pl: "Polski" };
   const I18N = {
+    "Règles": ["Rules", "Regeln", "Reglas", "Regole", "Regels", "Regras", "Reguły"],
+    "Règle {n}": ["Rule {n}", "Regel {n}", "Regla {n}", "Regola {n}", "Regel {n}", "Regra {n}", "Reguła {n}"],
+    "Ajouter une règle": ["Add a rule", "Regel hinzufügen", "Añadir una regla", "Aggiungi una regola", "Regel toevoegen", "Adicionar uma regra", "Dodaj regułę"],
+    "La première règle qui correspond change l'apparence et les actions du bouton ; sans règle qui correspond, ses réglages habituels s'appliquent.": ["The first matching rule changes the button's look and actions; if none matches, its usual settings apply.", "Die erste passende Regel ändert Aussehen und Aktionen der Schaltfläche; passt keine, gelten die üblichen Einstellungen.", "La primera regla que coincide cambia el aspecto y las acciones del botón; si ninguna coincide, se aplican sus ajustes habituales.", "La prima regola che corrisponde cambia aspetto e azioni del pulsante; se nessuna corrisponde, valgono le impostazioni abituali.", "De eerste regel die past, wijzigt het uiterlijk en de acties van de knop; past er geen, dan gelden de gewone instellingen.", "A primeira regra que corresponde muda o aspeto e as ações do botão; se nenhuma corresponder, aplicam-se as definições habituais.", "Pierwsza pasująca reguła zmienia wygląd i akcje przycisku; jeśli żadna nie pasuje, obowiązują zwykłe ustawienia."],
+    "Quand…": ["When…", "Wenn…", "Cuando…", "Quando…", "Wanneer…", "Quando…", "Gdy…"],
+    "Alors…": ["Then…", "Dann…", "Entonces…", "Allora…", "Dan…", "Então…", "Wtedy…"],
+    "Entité (vide = celle du bouton)": ["Entity (empty = the button's)", "Entität (leer = die der Schaltfläche)", "Entidad (vacío = la del botón)", "Entità (vuoto = quella del pulsante)", "Entiteit (leeg = die van de knop)", "Entidade (vazio = a do botão)", "Encja (puste = encja przycisku)"],
+    "État(s) (séparés par des virgules)": ["State(s) (comma-separated)", "Zustand/Zustände (durch Kommas getrennt)", "Estado(s) (separados por comas)", "Stato/i (separati da virgole)", "Status(sen) (door komma's gescheiden)", "Estado(s) (separados por vírgulas)", "Stan(y) (oddzielone przecinkami)"],
+    "Sauf ces états": ["Except these states", "Außer diesen Zuständen", "Excepto estos estados", "Tranne questi stati", "Behalve deze statussen", "Exceto estes estados", "Z wyjątkiem tych stanów"],
+    "Attribut (vide = l'état)": ["Attribute (empty = the state)", "Attribut (leer = der Zustand)", "Atributo (vacío = el estado)", "Attributo (vuoto = lo stato)", "Attribuut (leeg = de status)", "Atributo (vazio = o estado)", "Atrybut (puste = stan)"],
+    "Au-dessus de": ["Above", "Über", "Por encima de", "Sopra", "Boven", "Acima de", "Powyżej"],
+    "En dessous de": ["Below", "Unter", "Por debajo de", "Sotto", "Onder", "Abaixo de", "Poniżej"],
+    "Image": ["Image", "Bild", "Imagen", "Immagine", "Afbeelding", "Imagem", "Obraz"],
+    "Couleur": ["Colour", "Farbe", "Color", "Colore", "Kleur", "Cor", "Kolor"],
+    "Couleur de l'icône": ["Icon colour", "Symbolfarbe", "Color del icono", "Colore dell'icona", "Kleur van het pictogram", "Cor do ícone", "Kolor ikony"],
+    "Couleur du cercle": ["Circle colour", "Kreisfarbe", "Color del círculo", "Colore del cerchio", "Kleur van de cirkel", "Cor do círculo", "Kolor koła"],
+    "Opacité du cercle (%)": ["Circle opacity (%)", "Kreisdeckkraft (%)", "Opacidad del círculo (%)", "Opacità del cerchio (%)", "Dekking van de cirkel (%)", "Opacidade do círculo (%)", "Krycie koła (%)"],
+    "Couleur de l'anneau actif": ["Active ring colour", "Farbe des aktiven Rings", "Color del anillo activo", "Colore dell'anello attivo", "Kleur van de actieve ring", "Cor do anel ativo", "Kolor aktywnego pierścienia"],
+    "Couleurs séparées (facultatif)": ["Separate colours (optional)", "Getrennte Farben (optional)", "Colores separados (opcional)", "Colori separati (facoltativo)", "Aparte kleuren (optioneel)", "Cores separadas (opcional)", "Osobne kolory (opcjonalnie)"],
+    "Nom affiché": ["Displayed name", "Angezeigter Name", "Nombre mostrado", "Nome visualizzato", "Weergegeven naam", "Nome apresentado", "Wyświetlana nazwa"],
+    "Bouton actif (anneau lumineux)": ["Active button (glowing ring)", "Aktive Schaltfläche (leuchtender Ring)", "Botón activo (anillo luminoso)", "Pulsante attivo (anello luminoso)", "Actieve knop (lichtgevende ring)", "Botão ativo (anel luminoso)", "Aktywny przycisk (świecący pierścień)"],
+    "Comme d'habitude": ["As usual", "Wie üblich", "Como de costumbre", "Come al solito", "Zoals gewoonlijk", "Como habitualmente", "Jak zwykle"],
+    "Actif": ["Active", "Aktiv", "Activo", "Attivo", "Actief", "Ativo", "Aktywny"],
+    "Inactif": ["Inactive", "Inaktiv", "Inactivo", "Inattivo", "Inactief", "Inativo", "Nieaktywny"],
+    "Action au toucher": ["Tap action", "Aktion beim Tippen", "Acción al tocar", "Azione al tocco", "Actie bij tikken", "Ação ao tocar", "Akcja po dotknięciu"],
+    "Toujours": ["Always", "Immer", "Siempre", "Sempre", "Altijd", "Sempre", "Zawsze"],
+    "sauf": ["except", "außer", "excepto", "tranne", "behalve", "exceto", "oprócz"],
+    "Indiquez un état, « sauf », au-dessus ou en dessous : une règle sans condition ne s'applique jamais.": ["Set a state, “except”, above or below: a rule without a condition never applies.", "Geben Sie einen Zustand, „außer“, über oder unter an: eine Regel ohne Bedingung gilt nie.", "Indique un estado, «excepto», por encima o por debajo: una regla sin condición nunca se aplica.", "Indica uno stato, «tranne», sopra o sotto: una regola senza condizione non si applica mai.", "Geef een status, „behalve”, boven of onder op: een regel zonder voorwaarde geldt nooit.", "Indique um estado, «exceto», acima ou abaixo: uma regra sem condição nunca se aplica.", "Podaj stan, „oprócz”, powyżej lub poniżej: reguła bez warunku nigdy nie obowiązuje."],
     "HOLM Shortcuts": ["HOLM Shortcuts", "HOLM Shortcuts", "HOLM Shortcuts", "HOLM Shortcuts", "HOLM Shortcuts", "HOLM Shortcuts", "HOLM Shortcuts"],
     "Une barre de raccourcis animée : images, icônes ou ambiances HOLM FX, valeurs en direct et actions.": ["An animated shortcut bar: images, icons or HOLM FX ambiences, live values and actions.", "Eine animierte Verknüpfungsleiste: Bilder, Symbole oder HOLM-FX-Stimmungen, Live-Werte und Aktionen.", "Una barra de accesos directos animada: imágenes, iconos o ambientes HOLM FX, valores en directo y acciones.", "Una barra di scorciatoie animata: immagini, icone o atmosfere HOLM FX, valori in tempo reale e azioni.", "Een geanimeerde snelkoppelingsbalk: afbeeldingen, pictogrammen of HOLM FX-sferen, live waarden en acties.", "Uma barra de atalhos animada: imagens, ícones ou ambientes HOLM FX, valores em direto e ações.", "Animowany pasek skrótów: obrazy, ikony lub nastroje HOLM FX, wartości na żywo i akcje."],
     "Ajoutez des boutons dans l'éditeur de la carte.": ["Add buttons in the card editor.", "Fügen Sie Schaltflächen im Karteneditor hinzu.", "Añada botones en el editor de la tarjeta.", "Aggiungi pulsanti nell'editor della scheda.", "Voeg knoppen toe in de kaarteditor.", "Adicione botões no editor do cartão.", "Dodaj przyciski w edytorze karty."],
@@ -112,6 +140,48 @@
     if (it.below !== undefined && it.below !== null && it.below !== "") return !isNaN(n) && n < +it.below;
     if (it.active_state) return String(it.active_state).split(",").map((x) => x.trim().toLowerCase()).filter(Boolean).includes(String(st.state).toLowerCase());
     return ACTIVE.includes(String(st.state).toLowerCase());
+  };
+  // #1 : règles conditionnelles. Une condition par règle (entité, états, « sauf », au-dessus / en dessous, attribut) ;
+  // la première règle qui correspond l'emporte : l'ordre des règles combine plusieurs entités sans « et » ni « ou ».
+  const listOf = (v) => (Array.isArray(v) ? v : v == null || v === "" ? [] : String(v).split(",")).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
+  const hasVal = (v) => v !== undefined && v !== null && v !== "";
+  const ruleMatch = (hass, r, it) => {
+    const ent = r.entity || it.entity, inc = listOf(r.state), exc = listOf(r.state_not);
+    if (!inc.length && !exc.length && !hasVal(r.above) && !hasVal(r.below)) return false;
+    const st = ent && hass ? hass.states[ent] : null;
+    const raw = !st ? "unavailable" : r.attribute ? st.attributes[r.attribute] : st.state;
+    const v = String(raw ?? "").toLowerCase();
+    if (inc.length && !inc.includes(v)) return false;
+    if (exc.length && exc.includes(v)) return false;
+    if (hasVal(r.above) || hasVal(r.below)) {
+      const n = parseFloat(raw);
+      if (isNaN(n) || (hasVal(r.above) && !(n > +r.above)) || (hasVal(r.below) && !(n < +r.below))) return false;
+    }
+    return true;
+  };
+  const RULE_KEYS = ["icon", "image", "color", "icon_color", "circle_color", "circle_opacity", "ring_color", "name", "tap_action", "hold_action"];
+  // bouton tel qu'il doit s'afficher maintenant : ses réglages, modifiés par la première règle qui correspond
+  const effective = (hass, it) => {
+    const rules = Array.isArray(it.rules) ? it.rules : [];
+    const r = rules.find((x) => x && typeof x === "object" && ruleMatch(hass, x, it));
+    if (!r) return { ...it, _rule: -1 };
+    const o = { ...it, _rule: rules.indexOf(r) };
+    RULE_KEYS.forEach((k) => { if (hasVal(r[k]) && !(typeof r[k] === "object" && !r[k].action)) o[k] = r[k]; });
+    if (r.active === true || r.active === "on") o._active = true;
+    else if (r.active === false || r.active === "off") o._active = false;
+    return o;
+  };
+  const colorVars = (e) => {
+    const v = [], c = safeColor(e.color), ic = safeColor(e.icon_color), cc = safeColor(e.circle_color), rc = safeColor(e.ring_color);
+    const op = hasVal(e.circle_opacity) ? Math.max(0, Math.min(100, +e.circle_opacity)) : null;
+    if (c) v.push(`--c:${c}`);
+    if (ic) v.push(`--ic:${ic}`);
+    if (cc || op !== null) {
+      const base = cc || "var(--c, var(--acc))", o1 = op ?? 16, o2 = op === null ? 32 : Math.min(100, Math.round(op * 1.6));
+      v.push(`--cc:color-mix(in srgb, ${base} ${o1}%, transparent)`, `--cc-on:color-mix(in srgb, ${base} ${o2}%, transparent)`);
+    }
+    if (rc) v.push(`--rc:${rc}`);
+    return v;
   };
   const fmtState = (hass, st) => {
     if (!st) return "";
@@ -238,11 +308,12 @@
       }
       if (fs < base) card.style.setProperty("--fs-fit", fs + "px");
     }
-    _itemHtml(it, k) {
-      const col = safeColor(it.color), img = safeUrl(it.image), fx = it.fx && it.fx !== "none" ? String(it.fx) : "";
+    _itemHtml(it0, k) {
+      const it = effective(this._hass, it0);
+      const img = safeUrl(it.image), fx = it.fx && it.fx !== "none" ? String(it.fx) : "";
       const vis = img ? `<img src="${esc(img)}" alt="" loading="lazy" draggable="false">` : it.icon ? `<ha-icon icon="${esc(it.icon)}"></ha-icon>` : "";
       const kind = fx ? "hasfx" : img ? "img" : it.icon ? "ico" : "none";
-      return `<button class="it" data-i="${it._i}" style="${col ? `--c:${col};` : ""}--d:${k * 55}ms" aria-label="${esc(it.name || "")}">
+      return `<button class="it" data-i="${it0._i}" style="${colorVars(it).map((x) => x + ";").join("")}--d:${k * 55}ms" aria-label="${esc(it.name || "")}">
           <span class="vis ${kind}">${fx ? `<span class="fx" data-fx="${esc(fx)}"></span>` : ""}${vis}<span class="bdg"></span></span>
           <span class="txt"><span class="lb">${esc(it.name || "")}</span><span class="val"></span></span>
         </button>`;
@@ -270,16 +341,17 @@
       if (!this.shadowRoot || !this._hass || !this._c) return;
       const h = this._hass, c = this._c;
       const ents = new Set();
-      c.items.forEach((it) => { if (it.entity) ents.add(it.entity); const b = it.badge || {}; if (b.entity) ents.add(b.entity); (b.entities || []).forEach((e) => ents.add(e)); });
+      c.items.forEach((it) => { if (it.entity) ents.add(it.entity); (Array.isArray(it.rules) ? it.rules : []).forEach((r) => { if (r && r.entity) ents.add(r.entity); }); const b = it.badge || {}; if (b.entity) ents.add(b.entity); (b.entities || []).forEach((e) => ents.add(e)); });
       const key = [...ents].map((e) => { const s = h.states[e]; return s ? e + s.state + (s.last_updated || "") : e; }).join("|") + "#" + curPath();
       if (!force && key === this._key) { this._fx && this._fx.forEach((e) => { e.hass = h; }); return; }
       this._key = key;
       this.shadowRoot.querySelectorAll(".it").forEach((el) => {
-        const it = c.items[+el.dataset.i] || {}, st = it.entity ? h.states[it.entity] : null;
-        const on = !!st && isActive(st, it);
+        const base = c.items[+el.dataset.i] || {}, it = effective(h, base), st = it.entity ? h.states[it.entity] : null;
+        const on = it._active !== undefined ? it._active : !!st && isActive(st, it);
         el.classList.toggle("on", on);
+        if (Array.isArray(base.rules) && base.rules.length) this._applyLook(el, it, base);
         const im = el.querySelector(".vis img"), alt = safeUrl(it.image_on);
-        if (im && alt) { const want = on ? alt : safeUrl(it.image); if (im.getAttribute("src") !== want) im.setAttribute("src", want); }
+        if (im && alt && it._rule < 0) { const want = on ? alt : safeUrl(it.image); if (im.getAttribute("src") !== want) im.setAttribute("src", want); }
         const tap = it.tap_action || defaultTap(it);
         el.classList.toggle("cur", c.highlight !== false && tap.action === "navigate" && sameView(tap.navigation_path));
         const val = el.querySelector(".val");
@@ -297,10 +369,28 @@
       });
       this._fx && this._fx.forEach((e) => { e.hass = h; });
     }
+    // règles : icône, image, couleurs et libellé du moment, sans reconstruire le bouton
+    _applyLook(el, it, base) {
+      const keep = (el.getAttribute("style") || "").split(";").map((x) => x.trim()).filter((x) => x.startsWith("--d:"));
+      const style = [...colorVars(it), ...keep].join(";");
+      if (el.getAttribute("style") !== style) el.setAttribute("style", style);
+      const vis = el.querySelector(".vis"), img = safeUrl(it.image), icon = it.icon;
+      const cur = vis.querySelector(":scope > img, :scope > ha-icon");
+      if (img) {
+        if (cur && cur.tagName === "IMG") { if (cur.getAttribute("src") !== img) cur.setAttribute("src", img); }
+        else { const n = document.createElement("img"); n.src = img; n.alt = ""; n.draggable = false; cur ? cur.replaceWith(n) : vis.insertBefore(n, vis.querySelector(".bdg")); }
+      } else if (icon) {
+        if (cur && cur.tagName === "HA-ICON") { if (cur.getAttribute("icon") !== icon) cur.setAttribute("icon", icon); }
+        else { const n = document.createElement("ha-icon"); n.setAttribute("icon", icon); cur ? cur.replaceWith(n) : vis.insertBefore(n, vis.querySelector(".bdg")); }
+      }
+      if (!vis.classList.contains("hasfx")) { vis.classList.toggle("img", !!img); vis.classList.toggle("ico", !img && !!icon); }
+      const lb = el.querySelector(".lb"); if (lb.textContent !== (it.name || "")) lb.textContent = it.name || "";
+      el.setAttribute("aria-label", it.name || "");
+    }
     _bind() {
       this.shadowRoot.querySelectorAll(".it").forEach((el) => {
         let timer = null, held = false;
-        const it = () => this._c.items[+el.dataset.i] || {};
+        const it = () => effective(this._hass, this._c.items[+el.dataset.i] || {});
         const clear = () => { clearTimeout(timer); timer = null; };
         el.addEventListener("pointerdown", (e) => {
           held = false;
@@ -361,13 +451,13 @@
   .bs-pill .txt { align-items:flex-start; }
   .vis { position:relative; width:var(--sz); height:var(--sz); display:grid; place-items:center; flex:none; transition: transform .3s cubic-bezier(.2,.9,.3,1.5), filter .3s; }
   .vis > * { grid-area:1/1; }
-  .vis.ico::before { content:""; position:absolute; inset:0; border-radius:50%; background: color-mix(in srgb, var(--c, var(--acc)) 16%, transparent); transition: background .3s; }
+  .vis.ico::before { content:""; position:absolute; inset:0; border-radius:50%; background: var(--cc, color-mix(in srgb, var(--c, var(--acc)) 16%, transparent)); transition: background .3s; }
   .vis.hasfx { border-radius:50%; box-shadow: 0 0 0 1px color-mix(in srgb, var(--c, var(--acc)) 30%, transparent), 0 4px 14px color-mix(in srgb, var(--c, var(--acc)) 25%, transparent); }
   .vis .fx { position:absolute; inset:0; border-radius:50%; overflow:hidden; z-index:0; background: color-mix(in srgb, var(--c, var(--acc)) 12%, #0b1416); }
   .vis .fx holm-fx-card { position:absolute; inset:0; display:block; }
   .vis img { position:relative; z-index:1; width:100%; height:100%; object-fit:contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,.35)); pointer-events:none; }
   .vis.hasfx img { width:68%; height:68%; }
-  .vis ha-icon { position:relative; z-index:1; --mdc-icon-size: calc(var(--sz) * .58); color: var(--c, var(--acc)); filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--c, var(--acc)) 45%, transparent)); }
+  .vis ha-icon { position:relative; z-index:1; --mdc-icon-size: calc(var(--sz) * .58); color: var(--ic, var(--c, var(--acc))); filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--ic, var(--c, var(--acc))) 45%, transparent)); transition: color .3s; }
   .vis.hasfx ha-icon { color:#fff; filter: drop-shadow(0 1px 4px rgba(0,0,0,.6)); }
   .txt { display:flex; flex-direction:column; align-items:center; min-width:0; max-width:100%; }
   .nolab .txt { display:none; }
@@ -379,8 +469,8 @@
   .bdg.show { display:block; animation: hs-pop .4s cubic-bezier(.2,.9,.3,1.6); }
   .bdg.dot { min-width:11px; width:11px; height:11px; padding:0; top:-2px; right:-2px; animation: hs-pulse 1.6s ease-in-out infinite; }
   /* actif : anneau lumineux qui respire, libellé coloré */
-  .it.on .vis::after { content:""; position:absolute; inset:-5px; border-radius:50%; border:2px solid var(--c, var(--acc)); box-shadow: 0 0 12px var(--c, var(--acc)); animation: hs-ring 2.4s ease-in-out infinite; pointer-events:none; }
-  .it.on .vis.ico::before { background: color-mix(in srgb, var(--c, var(--acc)) 32%, transparent); }
+  .it.on .vis::after { content:""; position:absolute; inset:-5px; border-radius:50%; border:2px solid var(--rc, var(--c, var(--acc))); box-shadow: 0 0 12px var(--rc, var(--c, var(--acc))); animation: hs-ring 2.4s ease-in-out infinite; pointer-events:none; }
+  .it.on .vis.ico::before { background: var(--cc-on, color-mix(in srgb, var(--c, var(--acc)) 32%, transparent)); }
   .it.on .lb { color: var(--c, var(--acc)); }
   /* vue en cours */
   .it.cur { background: color-mix(in srgb, var(--acc) 16%, transparent); }
@@ -429,6 +519,15 @@
       out.items = (this._config.items || []).map((it) => {
         const o = { ...it };
         for (const [k, v] of Object.entries(o)) if (v === "" || v === undefined || v === null || (k === "fx" && v === "none") || (Array.isArray(v) && !v.length)) delete o[k];
+        if (Array.isArray(o.rules)) {
+          o.rules = o.rules.map((r) => {
+            const x = { ...r };
+            for (const [k, v] of Object.entries(x)) if (v === "" || v == null || (k === "active" && v === "") || (typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length)) delete x[k];
+            ["state", "state_not"].forEach((k) => { if (typeof x[k] === "string") { const l = x[k].split(",").map((t) => t.trim()).filter(Boolean); if (!l.length) delete x[k]; else x[k] = l.length === 1 ? l[0] : l; } });
+            return x;
+          });
+          if (!o.rules.length) delete o.rules;
+        }
         if (o.badge) { const b = { ...o.badge }; for (const [k, v] of Object.entries(b)) if (v === "" || v == null || (Array.isArray(v) && !v.length)) delete b[k]; if (Object.keys(b).length) o.badge = b; else delete o.badge; }
         return o;
       });
@@ -467,6 +566,12 @@
         { type: "grid", name: "", schema: [{ name: "fx", selector: fxSel() }, { name: "color", selector: { text: {} } }] },
         { name: "url", selector: { navigation: {} } },
         { name: "entity", selector: { entity: {} } },
+        { type: "expandable", name: "", title: _("Couleurs séparées (facultatif)"), icon: "mdi:palette-swatch-outline", schema: [
+          { type: "grid", name: "", schema: [
+            { name: "icon_color", selector: { text: {} } }, { name: "circle_color", selector: { text: {} } },
+            { name: "circle_opacity", selector: { number: { min: 0, max: 100, step: 1, mode: "box", unit_of_measurement: "%" } } }, { name: "ring_color", selector: { text: {} } },
+          ] },
+        ] },
         { type: "expandable", name: "", title: _("Actif quand…"), icon: "mdi:lightning-bolt-outline", schema: [
           { name: "show_state", selector: { boolean: {} } },
           { name: "active_state", selector: { text: {} } },
@@ -492,7 +597,40 @@
         highlight: "Mettre en évidence la vue en cours", haptic: "Vibration au toucher", name: "Nom", icon: "Icône", image: "Image (adresse /local/… ou https://…)", color: "Couleur (icône, halo, ambiance)",
         url: "Vue à ouvrir", entity: "Entité (valeur en direct, état actif)", show_state: "Afficher la valeur de l'entité", active_state: "États actifs (séparés par des virgules ; vide = allumé, ouvert, en lecture…)",
         above: "Actif au-dessus de", image_on: "Image quand l'entité est active (facultatif)", below: "Actif en dessous de", fx_only_active: "Animer l'ambiance seulement quand l'entité est active", badge_entities: "Pastille : compter les entités actives",
+        icon_color: "Couleur de l'icône", circle_color: "Couleur du cercle", circle_opacity: "Opacité du cercle (%)", ring_color: "Couleur de l'anneau actif",
         badge_entity: "Pastille : valeur d'une entité", badge_color: "Couleur de la pastille", tap_action: "Action au toucher (sinon : la vue, ou les détails de l'entité)", hold_action: "Action à l'appui long" };
+    }
+    _ruleSchema() {
+      const act = { select: { mode: "dropdown", options: [{ value: "", label: _("Comme d'habitude") }, { value: "on", label: _("Actif") }, { value: "off", label: _("Inactif") }] } };
+      return [
+        { type: "expandable", name: "", title: _("Quand…"), icon: "mdi:help-rhombus-outline", expanded: true, schema: [
+          { name: "entity", selector: { entity: {} } },
+          { type: "grid", name: "", schema: [{ name: "state", selector: { text: {} } }, { name: "state_not", selector: { text: {} } }] },
+          { type: "grid", name: "", schema: [{ name: "above", selector: { number: { mode: "box", step: "any" } } }, { name: "below", selector: { number: { mode: "box", step: "any" } } }, { name: "attribute", selector: { text: {} } }] },
+        ] },
+        { type: "expandable", name: "", title: _("Alors…"), icon: "mdi:palette-outline", expanded: true, schema: [
+          { type: "grid", name: "", schema: [{ name: "icon", selector: { icon: {} } }, { name: "color", selector: { text: {} } }] },
+          { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "active", selector: act }] },
+          { type: "grid", name: "", schema: [{ name: "image", selector: { text: {} } }, { name: "icon_color", selector: { text: {} } }, { name: "circle_color", selector: { text: {} } }, { name: "ring_color", selector: { text: {} } }] },
+          { name: "tap_action", selector: { ui_action: {} } },
+          { name: "hold_action", selector: { ui_action: {} } },
+        ] },
+      ];
+    }
+    _ruleLabels() {
+      return { entity: "Entité (vide = celle du bouton)", state: "État(s) (séparés par des virgules)", state_not: "Sauf ces états", above: "Au-dessus de", below: "En dessous de", attribute: "Attribut (vide = l'état)",
+        icon: "Icône", color: "Couleur", name: "Nom affiché", active: "Bouton actif (anneau lumineux)", image: "Image", icon_color: "Couleur de l'icône", circle_color: "Couleur du cercle", ring_color: "Couleur de l'anneau actif",
+        tap_action: "Action au toucher", hold_action: "Action à l'appui long" };
+    }
+    // résumé d'une règle dans la liste : « Quand armed_night » / « Quand serrure : jammed »
+    _ruleSummary(r, it) {
+      const ent = r.entity && r.entity !== it.entity ? ((this._hass.states[r.entity] && this._hass.states[r.entity].attributes.friendly_name) || r.entity) + " : " : "";
+      const parts = [];
+      if (listOf(r.state).length) parts.push(listOf(r.state).join(", "));
+      if (listOf(r.state_not).length) parts.push(_("sauf") + " " + listOf(r.state_not).join(", "));
+      if (hasVal(r.above)) parts.push("> " + r.above);
+      if (hasVal(r.below)) parts.push("< " + r.below);
+      return parts.length ? `${_("Quand…").replace("…", "")} ${ent}${r.attribute ? r.attribute + " " : ""}${parts.join(" · ")}` : "";
     }
     _itemData(it) {
       const b = it.badge || {};
@@ -519,7 +657,8 @@
             </div>
             ${open === i ? `<div class="rb"><div class="f"></div>
               <div class="up"><button class="btn" data-a="upload"><ha-icon icon="mdi:upload"></ha-icon><span>${esc(_("Téléverser une image"))}</span></button><input type="file" accept="image/*" hidden><span class="umsg"></span></div>
-              <div class="hint">${esc(_("Visuel : l'ambiance HOLM FX passe derrière l'icône ou l'image ; seule, elle remplit le rond du bouton."))}</div></div>` : ""}
+              <div class="hint">${esc(_("Visuel : l'ambiance HOLM FX passe derrière l'icône ou l'image ; seule, elle remplit le rond du bouton."))}</div>
+              ${this._rulesHtml(it)}</div>` : ""}
           </div>`).join("")}</div>
         <button class="btn add" data-a="add"><ha-icon icon="mdi:plus"></ha-icon><span>${esc(_("Ajouter un bouton"))}</span></button>`;
       // réglages généraux
@@ -545,19 +684,58 @@
           const badge = { entities: v.badge_entities, entity: v.badge_entity, color: v.badge_color };
           delete v.badge_entities; delete v.badge_entity; delete v.badge_color;
           if (v.show_state === true) delete v.show_state;
+          const prevRules = this._config.items[this._open].rules;
           this._config.items[this._open] = { ...v, badge };
+          if (prevRules) this._config.items[this._open].rules = prevRules; else delete this._config.items[this._open].rules;
           this._emit();
           this._refreshHeader(this._open);
         });
         box.appendChild(f);
         this._iform = f;
-      } else this._iform = null;
+        // règle ouverte
+        const rbox = this.querySelector(".row.rule.open .rf"), rj = this._ropen;
+        if (rbox && items[open].rules && items[open].rules[rj]) {
+          const rf = document.createElement("ha-form"), RL = this._ruleLabels();
+          rf.hass = this._hass; rf.schema = this._ruleSchema(); rf.computeLabel = (s) => (RL[s.name] ? _(RL[s.name]) : s.name);
+          const r0 = items[open].rules[rj];
+          rf.data = { ...r0, state: Array.isArray(r0.state) ? r0.state.join(", ") : r0.state ?? "", state_not: Array.isArray(r0.state_not) ? r0.state_not.join(", ") : r0.state_not ?? "", active: r0.active === true ? "on" : r0.active === false ? "off" : r0.active || "" };
+          rf.addEventListener("value-changed", (ev) => {
+            const v = { ...ev.detail.value };
+            const rules = this._config.items[this._open].rules;
+            rules[this._ropen] = v;
+            this._emit();
+            const row = this.querySelector(`.row.rule[data-r="${this._ropen}"]`);
+            if (row) { const sum = this._ruleSummary(v, this._config.items[this._open]); row.querySelector(".nm").innerHTML = `${esc(_("Règle {n}", { n: this._ropen + 1 }))}${sum ? ` <small>${esc(sum)}</small>` : ""}`; const pv = row.querySelector(".pv"); const col = safeColor(v.color || v.icon_color); pv.style.cssText = col ? `--c:${col}` : ""; pv.innerHTML = `<ha-icon icon="${esc(v.icon || this._config.items[this._open].icon || "mdi:format-list-checks")}"></ha-icon>`; }
+          });
+          rbox.appendChild(rf);
+          this._rform = rf;
+        } else this._rform = null;
+      } else { this._iform = null; this._rform = null; }
       this._wire();
+    }
+    _rulesHtml(it) {
+      const rules = Array.isArray(it.rules) ? it.rules : [], ro = this._ropen ?? -1;
+      return `<div class="rules"><div class="sec sm"><ha-icon icon="mdi:format-list-checks"></ha-icon>${esc(_("Règles"))}</div>
+        <div class="hint">${esc(_("La première règle qui correspond change l'apparence et les actions du bouton ; sans règle qui correspond, ses réglages habituels s'appliquent."))}</div>
+        <div class="list">${rules.map((r, j) => {
+          const sum = this._ruleSummary(r, it), col = safeColor(r.color || r.icon_color);
+          return `<div class="row rule ${ro === j ? "open" : ""}" data-r="${j}"><div class="rh">
+            <span class="pv" style="${col ? `--c:${col}` : ""}"><ha-icon icon="${esc(r.icon || it.icon || "mdi:format-list-checks")}"></ha-icon></span>
+            <button class="nm" data-a="rtoggle">${esc(_("Règle {n}", { n: j + 1 }))}${sum ? ` <small>${esc(sum)}</small>` : ` <small class="err">${esc(_("Indiquez un état, « sauf », au-dessus ou en dessous : une règle sans condition ne s'applique jamais."))}</small>`}</button>
+            <button class="ib" data-a="rup" ${j ? "" : "disabled"}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+            <button class="ib" data-a="rdown" ${j < rules.length - 1 ? "" : "disabled"}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
+            <button class="ib" data-a="rdup" title="${esc(_("Dupliquer"))}"><ha-icon icon="mdi:content-copy"></ha-icon></button>
+            <button class="ib" data-a="rdel" title="${esc(_("Supprimer"))}"><ha-icon icon="mdi:delete-outline"></ha-icon></button>
+            <button class="ib" data-a="rtoggle"><ha-icon icon="mdi:chevron-${ro === j ? "up" : "down"}"></ha-icon></button></div>
+            ${ro === j ? `<div class="rb"><div class="rf"></div></div>` : ""}</div>`;
+        }).join("")}</div>
+        <button class="btn add" data-a="radd"><ha-icon icon="mdi:plus"></ha-icon><span>${esc(_("Ajouter une règle"))}</span></button></div>`;
     }
     _syncForms() {
       // la carte a été mise à jour par nos soins : ne pas recréer les formulaires (garder le focus)
       if (this._gform) this._gform.data = { ...this._gform.data, ...this._config, items: undefined };
       if (this._iform && this._config.items[this._open]) this._iform.data = this._itemData(this._config.items[this._open]);
+      // le formulaire de règle garde ses propres données (texte des états) : on ne le réécrit pas
     }
     _refreshHeader(i) {
       const it = this._config.items[i], row = this.querySelector(`.row[data-i="${i}"]`); if (!row || !it) return;
@@ -569,14 +747,26 @@
     _wire() {
       this.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", (e) => {
         e.preventDefault();
-        const a = b.dataset.a, row = b.closest(".row"), i = row ? +row.dataset.i : -1, items = this._config.items;
+        const a = b.dataset.a, row = b.closest(".row:not(.rule)"), i = row ? +row.dataset.i : -1, items = this._config.items;
         if (a === "add") { items.push({ name: _("Nouveau bouton"), icon: "mdi:star-four-points-outline" }); this._open = items.length - 1; this._emit(); return this._render(); }
-        if (a === "toggle") { this._open = this._open === i ? -1 : i; return this._render(); }
+        if (a === "toggle") { this._open = this._open === i ? -1 : i; this._ropen = -1; return this._render(); }
         if (a === "up" && i > 0) { [items[i - 1], items[i]] = [items[i], items[i - 1]]; this._open = this._open === i ? i - 1 : this._open; this._emit(); return this._render(); }
         if (a === "down" && i < items.length - 1) { [items[i + 1], items[i]] = [items[i], items[i + 1]]; this._open = this._open === i ? i + 1 : this._open; this._emit(); return this._render(); }
         if (a === "dup") { items.splice(i + 1, 0, JSON.parse(JSON.stringify(items[i]))); this._open = i + 1; this._emit(); return this._render(); }
         if (a === "del") { items.splice(i, 1); this._open = -1; this._emit(); return this._render(); }
         if (a === "upload") return row.querySelector("input[type=file]").click();
+        if (a.startsWith("r") && a !== "row") {
+          const it = items[this._open]; if (!it) return;
+          const rules = it.rules = Array.isArray(it.rules) ? it.rules : [];
+          const rr = b.closest(".row.rule"), j = rr ? +rr.dataset.r : -1;
+          if (a === "radd") { rules.push({ state: "" }); this._ropen = rules.length - 1; }
+          else if (a === "rtoggle") { this._ropen = this._ropen === j ? -1 : j; return this._render(); }
+          else if (a === "rup" && j > 0) { [rules[j - 1], rules[j]] = [rules[j], rules[j - 1]]; this._ropen = this._ropen === j ? j - 1 : this._ropen; }
+          else if (a === "rdown" && j < rules.length - 1) { [rules[j + 1], rules[j]] = [rules[j], rules[j + 1]]; this._ropen = this._ropen === j ? j + 1 : this._ropen; }
+          else if (a === "rdup") { rules.splice(j + 1, 0, JSON.parse(JSON.stringify(rules[j]))); this._ropen = j + 1; }
+          else if (a === "rdel") { rules.splice(j, 1); this._ropen = -1; if (!rules.length) delete it.rules; }
+          this._emit(); return this._render();
+        }
       }));
       const inp = this.querySelector(".row.open input[type=file]");
       if (inp) inp.addEventListener("change", () => this._upload(inp));
@@ -619,6 +809,10 @@
     holm-shortcuts-card-editor .btn:hover { background: rgba(127,127,127,.12); }
     holm-shortcuts-card-editor .btn ha-icon { --mdc-icon-size:18px; }
     holm-shortcuts-card-editor .add { margin-top:10px; width:100%; justify-content:center; border-style:dashed; }
+    holm-shortcuts-card-editor .rules { margin-top:14px; }
+    holm-shortcuts-card-editor .sec.sm { margin:6px 0 4px; font-size:14px; }
+    holm-shortcuts-card-editor .row.rule .nm small { display:block; font-weight:400; font-size:12px; opacity:.7; overflow:hidden; text-overflow:ellipsis; }
+    holm-shortcuts-card-editor .row.rule .nm small.err { color: var(--warning-color, #ff9800); opacity:1; white-space:normal; }
   `;
 
   if (!customElements.get("holm-shortcuts-card")) customElements.define("holm-shortcuts-card", HolmShortcutsCard);
